@@ -184,34 +184,8 @@ fun AccountScreen(brain: Brain, back: () -> Unit) {
                 Way("Telegram", me.telegram, both, waiting, link = { signIn(false) }, unlink = { work { brain.margyUnlink("telegram") } })
                 Way("Google", me.google, both, waiting, link = { signIn(true) }, unlink = { work { brain.margyUnlink("google") } })
 
-                Section(tr("Чаты на сервере", "Chats on the server"))
-                Row(Modifier.fillMaxWidth().clickable {
-                    brain.update { it.copy(sync = !it.sync) }
-                    brain.syncSoon(300)
-                }, verticalAlignment = Alignment.CenterVertically) {
-                    Column(Modifier.weight(1f)) {
-                        Text(tr("Синхронизировать чаты", "Sync chats"))
-                        Text(tr("Копия чатов хранится на сервере Margy и приходит на другой телефон с этим аккаунтом. Другим людям они не видны, но сквозного шифрования нет",
-                            "A copy of your chats is kept on the Margy server and comes to another phone with this account. Other people can't see them, but they aren't end-to-end encrypted"),
-                            style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    }
-                    Switch(brain.prefs.sync, { v -> brain.update { it.copy(sync = v) }; brain.syncSoon(300) })
-                }
-                if (brain.prefs.sync) Row(verticalAlignment = Alignment.CenterVertically) {
-                    TextButton({ scope.launch { brain.syncNow() } }, enabled = !brain.syncing) {
-                        Text(tr("Синхронизировать сейчас", "Sync now"))
-                    }
-                    if (brain.syncing) CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp)
-                }
-                brain.syncError?.let { Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall) }
-
                 Spacer(Modifier.height(8.dp))
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    OutlinedButton({ uri.openUri("${Margy.SITE}/u/${me.nick}") }, enabled = me.nick.isNotEmpty()) {
-                        Text(tr("Профиль в магазине", "Profile in the store"))
-                    }
-                    TextButton({ brain.margySignOut() }) { Text(tr("Выйти", "Sign out")) }
-                }
+                TextButton({ brain.margySignOut() }) { Text(tr("Выйти", "Sign out")) }
             }
             if (waiting) Row(verticalAlignment = Alignment.CenterVertically) {
                 CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp)

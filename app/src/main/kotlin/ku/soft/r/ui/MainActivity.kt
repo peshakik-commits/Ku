@@ -85,10 +85,6 @@ private fun Root(brain: Brain) {
             ) {
                 ChatScreen(brain, openDrawer = { scope.launch { drawer.open() } })
             }
-            screen == "providers" -> ProvidersScreen(brain, back)
-            screen.startsWith("provider:") -> ProviderScreen(brain, screen.removePrefix("provider:"), back)
-            screen == "config" -> ConfigScreen(brain, back)
-            screen == "limits" -> LimitsScreen(brain, back)
             screen == "tools" -> ToolsScreen(brain, back)
             screen == "linux" -> LinuxScreen(brain, back)
             screen == "account" -> AccountScreen(brain, back)

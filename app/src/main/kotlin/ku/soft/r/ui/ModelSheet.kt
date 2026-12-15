@@ -2,6 +2,7 @@ package ku.soft.r.ui
 
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -9,13 +10,10 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Check
-import androidx.compose.material.icons.outlined.Hub
 import androidx.compose.material.icons.outlined.Image
 import androidx.compose.material.icons.outlined.Psychology
-import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material.icons.outlined.Star
 import androidx.compose.material.icons.outlined.StarOutline
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -23,15 +21,9 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
@@ -54,59 +46,19 @@ fun price(v: Double) = "$" + if (v == v.toLong().toDouble()) v.toLong().toString
 @Composable
 fun ModelSheet(brain: Brain, close: () -> Unit) {
     val state = rememberModalBottomSheetState(skipPartiallyExpanded = true)
-    var query by remember { mutableStateOf("") }
     val current = brain.currentModel()
-    val providers = brain.models.groupBy { it.provider }
+    val models = brain.models.filter { it.costIn == 0.0 && it.costOut == 0.0 }
     ModalBottomSheet(close, sheetState = state, containerColor = MaterialTheme.colorScheme.surfaceContainerLow) {
         Column(Modifier.fillMaxHeight(0.92f)) {
-            OutlinedTextField(
-                query, { query = it },
-                placeholder = { Text(tr("Поиск моделей", "Search models")) },
-                leadingIcon = { Icon(Icons.Outlined.Search, null) },
-                singleLine = true,
-                shape = RoundedCornerShape(28.dp),
-                modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp),
-            )
-            val q = query.trim().lowercase()
-            fun matches(m: Model) = q.isEmpty() || m.name.lowercase().contains(q) || m.id.lowercase().contains(q) ||
-                brain.providerName(m.provider).lowercase().contains(q)
-            LazyColumn(Modifier.weight(1f), contentPadding = androidx.compose.foundation.layout.PaddingValues(vertical = 8.dp)) {
-                if (providers.isEmpty()) item {
-                    Text(tr("opencode пока не нашёл ни одной модели.", "opencode has found no models yet."),
+            LazyColumn(Modifier.weight(1f), contentPadding = PaddingValues(vertical = 8.dp)) {
+                if (models.isEmpty()) item {
+                    Text(tr("Бесплатных моделей пока нет.", "No free models yet."),
                         color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(24.dp))
                 }
-                if (q.isEmpty()) {
-                    val favourites = brain.prefs.favourites.mapNotNull { brain.model(it) }
-                    if (favourites.isNotEmpty()) {
-                        item { Header(tr("Избранное", "Favourites")) }
-                        items(favourites, key = { "f:" + it.ref }) { ModelRow(brain, it, current, close) }
-                    }
-                    val recent = brain.prefs.recent.mapNotNull { brain.model(it) }
-                        .filter { m -> m.ref !in brain.prefs.favourites }.take(4)
-                    if (recent.isNotEmpty()) {
-                        item { Header(tr("Недавние", "Recent")) }
-                        items(recent, key = { "r:" + it.ref }) { ModelRow(brain, it, current, close) }
-                    }
-                }
-                for ((p, all) in providers) {
-                    val models = all.filter(::matches)
-                    if (models.isEmpty()) continue
-                    item(key = "p:$p") { Header(brain.providerName(p)) }
-                    items(models, key = { it.ref }) { ModelRow(brain, it, current, close) }
-                }
-            }
-            TextButton({ close(); brain.screens.add("providers") }, Modifier.padding(start = 12.dp, bottom = 8.dp)) {
-                Icon(Icons.Outlined.Hub, null, Modifier.size(18.dp))
-                Text(tr("Провайдеры", "Providers"), Modifier.padding(start = 8.dp))
+                items(models, key = { it.ref }) { ModelRow(brain, it, current, close) }
             }
         }
     }
-}
-
-@Composable
-private fun Header(text: String) {
-    Text(text, style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary,
-        modifier = Modifier.padding(start = 24.dp, top = 16.dp, bottom = 4.dp))
 }
 
 @Composable
@@ -124,9 +76,7 @@ private fun ModelRow(brain: Brain, m: Model, current: Model?, close: () -> Unit)
             }
             val bits = listOfNotNull(
                 contextLabel(m.context),
-                if (m.costIn != null && m.costOut != null) {
-                    if (m.costIn == 0.0 && m.costOut == 0.0) tr("бесплатно", "free") else "${price(m.costIn)} / ${price(m.costOut)}"
-                } else null,
+                tr("бесплатно", "free"),
             )
             Row(verticalAlignment = Alignment.CenterVertically) {
                 if (m.variants.isNotEmpty()) Icon(Icons.Outlined.Psychology, null, Modifier.size(14.dp).padding(end = 2.dp),

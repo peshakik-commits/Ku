@@ -104,7 +104,7 @@ fun ToolsScreen(brain: Brain, back: () -> Unit) {
         if (uri != null) work { brain.installSkill(uri, nameOf(context, uri)) }
     }
 
-    Page(tr("Скиллы и MCP", "Skills and MCP"), back, actions = {
+    Page(tr("Скиллы", "Skills"), back, actions = {
         if (busy) CircularProgressIndicator(Modifier.padding(12.dp).size(22.dp), strokeWidth = 2.dp)
         else IconButton({ round++ }) { Icon(Icons.Outlined.Refresh, tr("Обновить", "Refresh")) }
     }) { mod ->
@@ -137,41 +137,10 @@ fun ToolsScreen(brain: Brain, back: () -> Unit) {
                 Text(tr("Добавить скилл из файла", "Add a skill from a file"), Modifier.padding(start = 8.dp))
             }
 
-            Section("MCP")
-            Text(tr("Серверы с дополнительными инструментами для модели. Удалённые работают по адресу; локальным нужна программа на телефоне.",
-                "Servers with extra tools for the model. Remote ones work by address; local ones need a program on the phone."),
-                style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.padding(horizontal = 24.dp))
-            val mcp = servers
-            if (mcp != null && mcp.isEmpty()) Text(tr("MCP-серверов пока нет", "No MCP servers yet"), color = MaterialTheme.colorScheme.outline,
-                modifier = Modifier.padding(horizontal = 24.dp, vertical = 10.dp))
-            for (m in mcp.orEmpty()) Row(Modifier.fillMaxWidth().padding(start = 24.dp, end = 8.dp, top = 6.dp, bottom = 6.dp),
-                verticalAlignment = Alignment.CenterVertically) {
-                val name = m.str("name") ?: "?"
-                Column(Modifier.weight(1f)) {
-                    Text(m.str("title") ?: name, style = MaterialTheme.typography.bodyLarge)
-                    Text(statusOf(m), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        maxLines = 2, overflow = TextOverflow.Ellipsis)
-                }
-                m.str("integrationID")?.let { id ->
-                    if (statusOf(m) == tr("нужен вход", "needs sign-in")) TextButton({ brain.screens.add("provider:$id") }) {
-                        Text(tr("Войти", "Sign in"))
-                    }
-                }
-                IconButton({ work { brain.removeMcp(name) } }) { Icon(Icons.Outlined.Delete, tr("Удалить", "Delete")) }
-            }
-            OutlinedButton({ adding = true }, enabled = !busy, modifier = Modifier.padding(horizontal = 20.dp, vertical = 8.dp)) {
-                Icon(Icons.Outlined.Add, null, Modifier.size(18.dp))
-                Text(tr("Добавить MCP-сервер", "Add an MCP server"), Modifier.padding(start = 8.dp))
-            }
-            TextButton({ brain.screens.add("config") }, Modifier.padding(horizontal = 12.dp)) {
-                Text(tr("Всё остальное в opencode.json", "Everything else is in opencode.json"))
-            }
             Spacer(Modifier.height(24.dp))
         }
     }
 
-    if (adding) McpDialog(onDone = { name, server -> adding = false; work { brain.addMcp(name, server) } }, onCancel = { adding = false })
 }
 
 @Composable

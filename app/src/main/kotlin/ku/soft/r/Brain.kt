@@ -267,6 +267,7 @@ class Brain(app: Application) : AndroidViewModel(app) {
         integrations = api.get("/api/integration").optJSONArray("data").objects().map { Integration.from(it) }
             .sortedBy { it.name.lowercase() }
         models = api.get("/api/model").optJSONArray("data").objects().map { Model.from(it) }
+            .filter { it.costIn == 0.0 && it.costOut == 0.0 }
             .sortedWith(compareBy<Model> { it.provider }.thenByDescending { it.released })
         defaultModel = runCatching { api.get("/api/model/default").optJSONObject("data") }.getOrNull()
             ?.let { "${it.str("providerID")}/${it.str("id")}" }

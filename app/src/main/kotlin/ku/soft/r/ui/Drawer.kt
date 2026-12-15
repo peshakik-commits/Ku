@@ -191,22 +191,10 @@ fun Drawer(brain: Brain, close: () -> Unit) {
                 onClick = { load.launch(arrayOf("application/json", "text/plain", "application/octet-stream")) },
             )
             NavigationDrawerItem(
-                label = { Text(tr("Лимиты", "Limits")) },
-                icon = { Icon(Icons.Outlined.DataUsage, null) },
-                selected = false,
-                onClick = { brain.screens.add("limits"); close() },
-            )
-            NavigationDrawerItem(
-                label = { Text(tr("Скиллы и MCP", "Skills and MCP")) },
+                label = { Text(tr("Скиллы", "Skills")) },
                 icon = { Icon(Icons.Outlined.Extension, null) },
                 selected = false,
                 onClick = { brain.screens.add("tools"); close() },
-            )
-            NavigationDrawerItem(
-                label = { Text(tr("Провайдеры и модели", "Providers and models")) },
-                icon = { Icon(Icons.Outlined.Hub, null) },
-                selected = false,
-                onClick = { brain.screens.add("providers"); close() },
             )
         }
     }

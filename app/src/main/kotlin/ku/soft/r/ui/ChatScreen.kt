@@ -156,10 +156,6 @@ fun ChatScreen(brain: Brain, openDrawer: () -> Unit) {
                             maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.widthIn(max = 220.dp))
                         if (brain.ready) Icon(Icons.Outlined.KeyboardArrowDown, null, Modifier.size(20.dp))
                     }
-                    model?.let { m ->
-                        Text(brain.providerName(m.provider), style = MaterialTheme.typography.labelSmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    }
                 }
             },
             actions = {
@@ -532,7 +528,7 @@ private fun Composer(
                         }
                     }
                 }
-                if (editing == null) Box(Modifier.weight(1f)) { FolderChip(brain) } else Spacer(Modifier.weight(1f))
+                Spacer(Modifier.weight(1f))
                 if (running) FilledIconButton(stop) { Icon(Icons.Outlined.Stop, tr("Остановить", "Stop")) }
                 else FilledIconButton(send, enabled = canSend) {
                     Icon(Icons.AutoMirrored.Outlined.Send, tr("Отправить", "Send"), Modifier.size(20.dp))
