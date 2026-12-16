@@ -1,4 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name" translatable="false">Ku</string>
+    <string name="accessibility_label">Ku: управление телефоном</string>
+    <string name="accessibility_description">Позволяет агенту Ku видеть экран, нажимать кнопки, свайпать и вводить текст.</string>
 </resources>

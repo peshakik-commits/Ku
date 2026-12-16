@@ -398,8 +398,10 @@ class Brain(app: Application) : AndroidViewModel(app) {
         } else {
             if (hadWork) {
                 hadWork = false
-                val title = sessions.firstOrNull { it.id == open }?.title.orEmpty()
-                EngineService.notifyFinished(ctx, title)
+                if (!AppState.visible) {
+                    val title = sessions.firstOrNull { it.id == open }?.title.orEmpty()
+                    EngineService.notifyFinished(ctx, title)
+                }
             }
             EngineService.stop(ctx)
         }

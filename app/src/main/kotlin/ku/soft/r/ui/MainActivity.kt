@@ -47,6 +47,17 @@ class MainActivity : ComponentActivity() {
         }
     }
 
+    override fun onStart() {
+        super.onStart()
+        ku.soft.r.AppState.visible = true
+        ku.soft.r.engine.EngineService.cancelFinished(this)
+    }
+
+    override fun onStop() {
+        ku.soft.r.AppState.visible = false
+        super.onStop()
+    }
+
     override fun onResume() {
         super.onResume()
         brain.checkFiles()
@@ -90,6 +101,7 @@ private fun Root(brain: Brain) {
             }
             screen == "tools" -> ToolsScreen(brain, back)
             screen == "settings" -> SettingsScreen(brain, back)
+            screen == "control" -> PhoneControlScreen(brain, back)
             screen == "linux" -> LinuxScreen(brain, back)
             screen == "account" -> AccountScreen(brain, back)
             screen == "local" -> LocalScreen(brain, back)

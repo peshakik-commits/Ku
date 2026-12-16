@@ -65,6 +65,11 @@ class EngineService : Service() {
             context.stopService(Intent(context, EngineService::class.java))
         }
 
+        fun cancelFinished(context: Context) {
+            val nm = context.getSystemService(NotificationManager::class.java)
+            runCatching { nm.cancel(2) }
+        }
+
         fun notifyFinished(context: Context, title: String) {
             ensureChannels(context)
             val nm = context.getSystemService(NotificationManager::class.java)

@@ -31,3 +31,22 @@ manager, no sudo and no root. Common tools like `ls`, `cat`, `grep`, `sed`, `fin
 
 Android blocks running programs from app folders and shared storage, so a script you
 write runs through its interpreter (`sh script.sh`), not as `./script`.
+
+## Phone control
+
+If the person turned on "Управление телефоном" in Ku's settings and enabled the
+accessibility service, a local HTTP server is available (check with
+`curl -s http://127.0.0.1:38477/status`). Never try to control the phone without
+this permission. Endpoints (all on `http://127.0.0.1:38477`):
+
+- `GET /ui` — screen tree: nodes with `text`, `desc`, `id`, `bounds` `[left,top,right,bottom]`,
+  `clickable`, `editable`, `scrollable`, `focused`.
+- `POST /tap` `{"x":540,"y":1200}` — tap a point.
+- `POST /swipe` `{"x1":540,"y":1800,"x2":540,"y":600,"ms":300}` — swipe.
+- `POST /click` `{"text":"...","index":0}` — click a node whose text or description contains the text.
+- `POST /settext` `{"text":"..."}` — type into the focused input field.
+- `POST /key` `{"key":"back|home|recents|notifications"}` — system navigation.
+- `POST /launch` `{"package":"com.google.android.youtube"}` or `{"url":"https://..."}` — open an app or URL.
+
+Example: `curl -s -X POST -d '{"text":"Поиск"}' http://127.0.0.1:38477/click`.
+Look at `/ui` after each action to see what changed.

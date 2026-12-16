@@ -104,10 +104,11 @@ fun Drawer(brain: Brain, close: () -> Unit) {
         if (uri != null) { brain.importSession(uri); close() }
     }
     ModalDrawerSheet(drawerContainerColor = MaterialTheme.colorScheme.surfaceContainerLow, modifier = Modifier.width(310.dp)) {
-        // The Margy account on top when signed in, else the app's name with a way in.
-        Row(Modifier.fillMaxWidth().clickable { brain.screens.add("account"); close() }
-            .padding(start = 20.dp, top = 18.dp, bottom = 10.dp, end = 12.dp), verticalAlignment = Alignment.CenterVertically) {
-            val me = brain.margyMe
+        // The Margy account on top when signed in, else just the app's name (no sign-in entry).
+        val me = brain.margyMe
+        Row(Modifier.fillMaxWidth().then(
+            if (me != null) Modifier.clickable { brain.screens.add("account"); close() } else Modifier
+        ).padding(start = 20.dp, top = 18.dp, bottom = 10.dp, end = 12.dp), verticalAlignment = Alignment.CenterVertically) {
             if (me != null) {
                 Avatar(brain, me, 38)
                 Column(Modifier.padding(start = 12.dp)) {
@@ -119,8 +120,6 @@ fun Drawer(brain: Brain, close: () -> Unit) {
                 Logo(34)
                 Column(Modifier.padding(start = 12.dp)) {
                     Text("Ku", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.SemiBold)
-                    Text(tr("Войти в аккаунт Margy", "Sign in to Margy"), style = MaterialTheme.typography.labelMedium,
-                        color = MaterialTheme.colorScheme.primary)
                 }
             }
         }
