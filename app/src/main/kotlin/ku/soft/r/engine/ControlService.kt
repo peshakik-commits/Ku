@@ -562,16 +562,22 @@ class ControlService : AccessibilityService() {
     }
 
     private fun launch(pkg: String?, url: String?): JSONObject {
-        val intent = when {
-            url != null -> Intent(Intent.ACTION_VIEW, Uri.parse(url))
-            pkg != null -> packageManager.getLaunchIntentForPackage(pkg)
-            else -> null
-        } ?: return toolError("Приложение не найдено: ${pkg ?: url}")
+        if (url != null) {
+            val intent = Intent(Intent.ACTION_VIEW, Uri.parse(url))
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_RESET_TASK_IF_NEEDED)
+            return runCatching {
+                startActivity(intent)
+                toolText("Открыто: $url")
+            }.getOrElse { toolError("Не удалось открыть: ${it.message ?: it}") }
+        }
+        if (pkg == null) return toolError("Нужен package или url.")
+        val intent = packageManager.getLaunchIntentForPackage(pkg)
+            ?: Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER).setPackage(pkg)
         intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_RESET_TASK_IF_NEEDED)
         return runCatching {
             startActivity(intent)
-            toolText("Открыто: ${pkg ?: url}")
-        }.getOrElse { toolError("Не удалось открыть: ${it.message ?: it}") }
+            toolText("Открыто: $pkg")
+        }.getOrElse { toolError("Приложение не найдено: $pkg") }
     }
 
     private fun apps(): String {
