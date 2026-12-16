@@ -450,7 +450,7 @@ class ControlService : AccessibilityService() {
         if (k == "enter" && Build.VERSION.SDK_INT >= 30) {
             val node = rootInActiveWindow?.findFocus(AccessibilityNodeInfo.FOCUS_INPUT)
                 ?: return toolError("Нет поля в фокусе.")
-            return if (node.performAction(AccessibilityNodeInfo.ACTION_IME_ENTER)) toolText("Enter")
+            return if (node.performAction(AccessibilityNodeInfo.AccessibilityAction.ACTION_IME_ENTER.id)) toolText("Enter")
             else toolError("Enter не сработал.")
         }
         return toolError("Ключ не поддерживается: $key. Можно: back, home, recents, notifications, quick_settings, enter.")
