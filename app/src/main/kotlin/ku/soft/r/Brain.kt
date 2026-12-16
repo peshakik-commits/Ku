@@ -28,6 +28,7 @@ import ku.soft.r.engine.ClaudeCode
 import ku.soft.r.engine.Engine
 import ku.soft.r.engine.Linux
 import ku.soft.r.engine.EngineService
+import ku.soft.r.engine.PhoneControlServer
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -55,6 +56,7 @@ class Brain(app: Application) : AndroidViewModel(app) {
         private set
 
     init {
+        PhoneControlServer.start(app)
         engine.extraEnv = { claude.env() + linux.env(prefs.linux) + mapOf("OPENCODE_CONFIG_CONTENT" to builtIn()) }
         engine.beforeStart = {
             claude.writeResolv()
@@ -731,12 +733,22 @@ class Brain(app: Application) : AndroidViewModel(app) {
         promptFile.parentFile?.mkdirs()
         val base = ctx.assets.open("margycode.md").use { it.readBytes().toString(Charsets.UTF_8) }
         val extra = ctx.assets.open(if (linuxActive) "linux.md" else "android.md").use { it.readBytes().toString(Charsets.UTF_8) }
-        promptFile.writeText(base + "\n" + extra)
+        val phone = ctx.assets.open(if (prefs.phoneControl) "phone.md" else "phone_off.md").use { it.readBytes().toString(Charsets.UTF_8) }
+        promptFile.writeText(base + "\n" + extra + "\n" + phone)
     }
 
     private fun builtIn(): String {
         val o = jsonOf("instructions" to JSONArray().put(promptFile.absolutePath))
         local.provider(prefs.localContext)?.let { o.put("providers", jsonOf(ku.soft.r.engine.Local.PROVIDER to it)) }
+        if (prefs.phoneControl) {
+            val token = PhoneControlServer.token(ctx)
+            o.put("mcp", jsonOf("margycode" to jsonOf(
+                "type" to "remote",
+                "url" to "http://127.0.0.1:${PhoneControlServer.PORT}/mcp",
+                "enabled" to true,
+                "headers" to jsonOf("Authorization" to "Bearer $token"),
+            )))
+        }
         // A plain conversation without tools: opencode then sends ~600 tokens instead of ~6000, which on a
         // phone's processor is the difference between seconds and minutes before the first word.
         o.put("agents", jsonOf("chat" to jsonOf(
