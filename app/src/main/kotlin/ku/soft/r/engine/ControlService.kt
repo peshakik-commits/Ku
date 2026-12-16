@@ -46,6 +46,8 @@ class ControlService : AccessibilityService() {
     @Volatile private var activeUntil = 0L
     private var promptView: View? = null
     private var bannerView: View? = null
+    private var captionView: View? = null
+    private var captionHide: Runnable? = null
     private val main = Handler(Looper.getMainLooper())
 
     override fun onServiceConnected() {
@@ -73,8 +75,105 @@ class ControlService : AccessibilityService() {
         val wm = getSystemService(WindowManager::class.java)
         promptView?.let { runCatching { wm.removeView(it) } }
         bannerView?.let { runCatching { wm.removeView(it) } }
+        captionHide?.let { main.removeCallbacks(it) }
+        captionView?.let { runCatching { wm.removeView(it) } }
         promptView = null
         bannerView = null
+        captionView = null
+        captionHide = null
+    }
+
+    private fun showCaption(text: String) {
+        main.post {
+            val wm = getSystemService(WindowManager::class.java)
+            val d = resources.displayMetrics.density
+            captionHide?.let { main.removeCallbacks(it) }
+            captionView?.let { runCatching { wm.removeView(it) } }
+            captionView = null
+            runCatching {
+                val tv = TextView(this).apply {
+                    this.text = text
+                    setTextColor(Color.WHITE)
+                    textSize = 13f
+                    setPadding((14 * d).toInt(), (8 * d).toInt(), (14 * d).toInt(), (8 * d).toInt())
+                    maxLines = 3
+                    ellipsize = android.text.TextUtils.TruncateAt.END
+                    maxWidth = (resources.displayMetrics.widthPixels - (40 * d).toInt()).toInt()
+                    background = GradientDrawable().apply {
+                        setColor(Color.parseColor("#D91A1A1A"))
+                        cornerRadius = 18 * d
+                    }
+                }
+                val lp = WindowManager.LayoutParams(
+                    WindowManager.LayoutParams.WRAP_CONTENT,
+                    WindowManager.LayoutParams.WRAP_CONTENT,
+                    WindowManager.LayoutParams.TYPE_ACCESSIBILITY_OVERLAY,
+                    WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or
+                        WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE or
+                        WindowManager.LayoutParams.FLAG_NOT_TOUCH_MODAL or
+                        WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN,
+                    android.graphics.PixelFormat.TRANSLUCENT,
+                )
+                lp.gravity = Gravity.TOP or Gravity.CENTER_HORIZONTAL
+                lp.y = (112 * d).toInt()
+                wm.addView(tv, lp)
+                captionView = tv
+                val hide = Runnable {
+                    val v = captionView
+                    captionView = null
+                    if (v != null) runCatching { wm.removeView(v) }
+                }
+                captionHide = hide
+                main.postDelayed(hide, 2600)
+            }
+        }
+    }
+
+    private fun hideOverlaysForScreenshot() {
+        val done = CountDownLatch(1)
+        main.post {
+            runCatching {
+                val wm = getSystemService(WindowManager::class.java)
+                captionHide?.let { main.removeCallbacks(it) }
+                captionView?.let { wm.removeView(it) }
+                bannerView?.let { wm.removeView(it) }
+                captionView = null
+                captionHide = null
+                bannerView = null
+            }
+            done.countDown()
+        }
+        done.await(1, TimeUnit.SECONDS)
+    }
+
+    private fun captionFor(name: String, args: JSONObject): String {
+        fun short(s: String): String = if (s.length > 60) s.take(57) + "…" else s
+        return when (name) {
+            "phone_ui" -> "Смотрю, что на экране"
+            "phone_tap" -> if (args.optBoolean("hold", false)) "Удерживаю палец на экране"
+                else "Нажимаю: ${args.optString("x")}, ${args.optString("y")}"
+            "phone_tap_text" -> "Нажимаю «${short(args.optString("text"))}»"
+            "phone_swipe" -> "Листаю экран"
+            "phone_type" -> "Печатаю: ${short(args.optString("text"))}"
+            "phone_key" -> when (args.optString("key").lowercase()) {
+                "back" -> "Нажимаю «Назад»"
+                "home" -> "Нажимаю «Домой»"
+                "recents" -> "Открываю последние приложения"
+                "notifications", "shade" -> "Открываю шторку уведомлений"
+                "quick_settings" -> "Открываю быстрые настройки"
+                "enter" -> "Нажимаю Enter"
+                else -> "Нажимаю кнопку: ${args.optString("key")}"
+            }
+            "phone_open" -> {
+                val pkg = args.optString("package").ifEmpty { args.optString("app") }
+                val url = args.optString("url")
+                "Открываю: ${short(pkg.ifEmpty { url })}"
+            }
+            "phone_screenshot" -> "Смотрю на экран (снимок)"
+            "phone_apps" -> "Смотрю список приложений"
+            "phone_install_apk" -> "Открываю установщик: ${short(args.optString("path").substringAfterLast('/'))}"
+            else -> "Управляю телефоном"
+        }
     }
 
     private fun allowed(why: String): Boolean {
@@ -216,6 +315,8 @@ class ControlService : AccessibilityService() {
         if (!allowed(why)) {
             return toolError("Человек не разрешил управление телефоном (или ещё не ответил). Объясни, зачем это нужно, и попроси разрешить; не ищи обходной путь.")
         }
+        val caption = captionFor(name, args)
+        if (name != "phone_screenshot") showCaption(caption)
         return when (name) {
             "phone_ui" -> toolText(screen().toString())
             "phone_tap" -> {
@@ -265,6 +366,8 @@ class ControlService : AccessibilityService() {
 
     private fun screenshot(): JSONObject {
         if (Build.VERSION.SDK_INT < 30) return toolError("Скриншоты нужны Android 11 или новее.")
+        val hadBanner = bannerView != null
+        hideOverlaysForScreenshot()
         val done = CountDownLatch(1)
         var bytes: ByteArray? = null
         var failure = "Не удалось сделать снимок экрана."
@@ -292,9 +395,11 @@ class ControlService : AccessibilityService() {
                 }
             })
         } catch (e: Exception) {
+            if (hadBanner && activeUntil > SystemClock.uptimeMillis()) showBanner()
             return toolError(e.message ?: failure)
         }
         done.await(10, TimeUnit.SECONDS)
+        if (hadBanner && activeUntil > SystemClock.uptimeMillis()) showBanner()
         val data = bytes ?: return toolError(failure)
         return toolImage(data, "image/jpeg")
     }
