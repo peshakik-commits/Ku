@@ -69,6 +69,29 @@ fun SettingsScreen(brain: Brain, back: () -> Unit) {
                 Switch(brain.prefs.dynamic, { v -> brain.update { it.copy(dynamic = v) } })
             }
 
+            Section(tr("Работа в фоне", "Background work"))
+            Row(Modifier.fillMaxWidth().clickable { brain.update { it.copy(background = !it.background) }; brain.refreshService() }
+                .padding(horizontal = 24.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+                Column(Modifier.weight(1f)) {
+                    Text(tr("Продолжать работу в фоне", "Keep working in the background"))
+                    Text(tr("Агент не остановится, когда приложение свёрнуто или экран выключен",
+                        "The agent keeps going when the app is minimised or the screen is off"),
+                        style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+                Switch(brain.prefs.background, { v -> brain.update { it.copy(background = v) }; brain.refreshService() })
+            }
+
+            Section(tr("Управление телефоном", "Phone control"))
+            Row(Modifier.fillMaxWidth().clickable { brain.update { it.copy(phoneControl = !it.phoneControl) } }
+                .padding(horizontal = 24.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+                Column(Modifier.weight(1f)) {
+                    Text(tr("Разрешить управление телефоном", "Allow phone control"))
+                    Text(tr("Агент получает доступ к управлению телефоном", "The agent is allowed to control the phone"),
+                        style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+                Switch(brain.prefs.phoneControl, { v -> brain.update { it.copy(phoneControl = v) } })
+            }
+
             Section(tr("Правила для модели", "Rules for the model"))
             Text(tr("Общий AGENTS.md opencode: что модель должна помнить в каждом чате.",
                 "opencode's global AGENTS.md: what the model keeps in mind in every chat."),
@@ -118,8 +141,8 @@ fun SettingsScreen(brain: Brain, back: () -> Unit) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Logo(44)
                     Column(Modifier.padding(start = 14.dp)) {
-                        Text("MargyCode ${BuildConfig.VERSION_NAME}", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
-                        Text("Narezany", color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        Text("Ku ${BuildConfig.VERSION_NAME}", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+                        Text("Kik", color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
                 }
                 Text(tr("Внутри работает настоящий opencode 2.2.5 (MIT), собранный под Android на официальном Bun. Ключи и чаты хранятся только на телефоне.",
@@ -128,7 +151,6 @@ fun SettingsScreen(brain: Brain, back: () -> Unit) {
                 Text(tr("Сделано с Claude Opus 5.5", "Made with Claude Opus 5.5"), style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.outline)
                 Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                    TextButton({ uri.openUri("https://narez.xyz") }) { Text("narez.xyz") }
                     TextButton({ uri.openUri("https://opencode.ai") }) { Text("opencode.ai") }
                     TextButton({ uri.openUri("https://models.dev") }) { Text("models.dev") }
                 }

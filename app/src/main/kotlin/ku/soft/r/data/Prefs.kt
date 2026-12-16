@@ -24,6 +24,10 @@ data class Prefs(
     val localContext: Int = 16384,
     /** Models on the phone get opencode's tools too; off, they just talk, with a prompt ten times shorter. */
     val localTools: Boolean = false,
+    /** Keep the agent working in the background with a foreground service. */
+    val background: Boolean = true,
+    /** Allow the agent to control the phone. */
+    val phoneControl: Boolean = false,
 ) {
     fun json() = jsonOf(
         "model" to model,
@@ -37,6 +41,8 @@ data class Prefs(
         "sync" to sync,
         "localContext" to localContext,
         "localTools" to localTools,
+        "background" to background,
+        "phoneControl" to phoneControl,
     )
 
     companion object {
@@ -56,6 +62,8 @@ data class Prefs(
                 sync = o.optBoolean("sync"),
                 localContext = o.optInt("localContext", 16384),
                 localTools = o.optBoolean("localTools"),
+                background = o.optBoolean("background", true),
+                phoneControl = o.optBoolean("phoneControl"),
             )
         }
 

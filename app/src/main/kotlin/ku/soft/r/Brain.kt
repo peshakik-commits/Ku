@@ -386,8 +386,23 @@ class Brain(app: Application) : AndroidViewModel(app) {
         if (sid != null && sid == open && type.startsWith("session.")) soonMessages()
     }
 
+    private var hadWork = false
+
+    fun refreshService() = updateService()
+
     private fun updateService() {
-        if (busy.values.any { it }) EngineService.start(ctx) else EngineService.stop(ctx)
+        val working = busy.values.any { it }
+        if (working) {
+            hadWork = true
+            if (prefs.background) EngineService.start(ctx) else EngineService.stop(ctx)
+        } else {
+            if (hadWork) {
+                hadWork = false
+                val title = sessions.firstOrNull { it.id == open }?.title.orEmpty()
+                EngineService.notifyFinished(ctx, title)
+            }
+            EngineService.stop(ctx)
+        }
     }
 
     /** The open chat's messages with whatever is still streaming laid over them. */

@@ -36,6 +36,9 @@ class MainActivity : ComponentActivity() {
             navigationBarStyle = SystemBarStyle.auto(android.graphics.Color.TRANSPARENT, android.graphics.Color.TRANSPARENT),
         )
         super.onCreate(savedInstanceState)
+        if (Build.VERSION.SDK_INT >= 33 && checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS) != android.content.pm.PackageManager.PERMISSION_GRANTED) {
+            requestPermissions(arrayOf(android.Manifest.permission.POST_NOTIFICATIONS), 100)
+        }
         if (savedInstanceState == null) take(intent)
         setContent {
             MargyTheme(brain.prefs) {
@@ -86,6 +89,7 @@ private fun Root(brain: Brain) {
                 ChatScreen(brain, openDrawer = { scope.launch { drawer.open() } })
             }
             screen == "tools" -> ToolsScreen(brain, back)
+            screen == "settings" -> SettingsScreen(brain, back)
             screen == "linux" -> LinuxScreen(brain, back)
             screen == "account" -> AccountScreen(brain, back)
             screen == "local" -> LocalScreen(brain, back)

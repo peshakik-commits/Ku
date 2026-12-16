@@ -196,6 +196,12 @@ fun Drawer(brain: Brain, close: () -> Unit) {
                 selected = false,
                 onClick = { brain.screens.add("tools"); close() },
             )
+            NavigationDrawerItem(
+                label = { Text(tr("Настройки", "Settings")) },
+                icon = { Icon(Icons.Outlined.Settings, null) },
+                selected = false,
+                onClick = { brain.screens.add("settings"); close() },
+            )
         }
     }
 
